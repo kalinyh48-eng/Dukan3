@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - run:       - run: npm install --legacy-peer-deps
+      - run: npm install --legacy-peer-deps
       - run: npx vite build --base=./
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
