@@ -1,0 +1,6 @@
+{
+  "name": "دكان الثالث متوسط",
+  "description": "منصة تعليمية تفاعلية لطلاب الصف الثالث متوسط في العراق (المنهج العراقي) مع بنك أسئلة شامل، مكتبة ملازم، تحديات مباشرة، متجر يوزرات، ولوحة تحكم متكاملة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

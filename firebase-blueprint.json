@@ -1,0 +1,288 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator registry entry keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200 },
+        "handle": { "type": "string", "maxLength": 24 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "handle"]
+    },
+    "AppMetaDoc": {
+      "title": "AppMetaDoc",
+      "description": "Platform configuration, feature flags, mystery box, schedule, update info, and external questions bank metadata.",
+      "type": "object",
+      "properties": {
+        "docType": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Non-PII student profile visible to authenticated peers for challenges and leaderboards.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "username": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "photoURL": { "type": "string", "maxLength": 600 },
+        "points": { "type": "integer" },
+        "correctCount": { "type": "integer" },
+        "wrongCount": { "type": "integer" },
+        "streak": { "type": "integer" },
+        "lastStreakDate": { "type": "string", "maxLength": 20 },
+        "studySeconds": { "type": "integer" },
+        "sessionCount": { "type": "integer" },
+        "isBanned": { "type": "boolean" },
+        "ownedUsernames": { "type": "array" },
+        "purchasedLibraryIds": { "type": "array" },
+        "lastMysteryBoxAt": { "type": "string", "maxLength": 64 },
+        "lastActiveAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "username", "points", "correctCount", "wrongCount", "streak", "studySeconds", "sessionCount", "isBanned"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII document for user email and private preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200 },
+        "notificationEnabled": { "type": "boolean" },
+        "soundEnabled": { "type": "boolean" },
+        "notifIntervalHours": { "type": "integer" },
+        "notifStartHour": { "type": "integer" },
+        "notifEndHour": { "type": "integer" }
+      },
+      "required": ["uid", "email"]
+    },
+    "AnsweredQuestion": {
+      "title": "AnsweredQuestion",
+      "description": "Tracks a question answered by the user to prevent duplicate point awards.",
+      "type": "object",
+      "properties": {
+        "questionKey": { "type": "string", "maxLength": 128 },
+        "isCorrect": { "type": "boolean" },
+        "pointsEarned": { "type": "integer" },
+        "answeredAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["questionKey", "isCorrect", "pointsEarned"]
+    },
+    "UsernameReservation": {
+      "title": "UsernameReservation",
+      "description": "Unique handle reservation keyed by lowercase handle without @.",
+      "type": "object",
+      "properties": {
+        "handle": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "uid": { "type": "string", "maxLength": 128 },
+        "reservedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["handle", "uid"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Compact public leaderboard entry.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 60 },
+        "username": { "type": "string", "maxLength": 24 },
+        "photoURL": { "type": "string", "maxLength": 600 },
+        "points": { "type": "integer" },
+        "correctCount": { "type": "integer" },
+        "streak": { "type": "integer" }
+      },
+      "required": ["uid", "displayName", "username", "points"]
+    },
+    "LibraryItem": {
+      "title": "LibraryItem",
+      "description": "Study guide, summary, ministerial paper, or multimedia resource.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "subjectId": { "type": "string", "maxLength": 64 },
+        "chapter": { "type": "string", "maxLength": 80 },
+        "fileType": { "type": "string", "maxLength": 32 },
+        "extension": { "type": "string", "maxLength": 16 },
+        "sizeLabel": { "type": "string", "maxLength": 32 },
+        "price": { "type": "integer" },
+        "urlEncoded": { "type": "string", "maxLength": 2000 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "subjectId", "fileType", "price", "urlEncoded"]
+    },
+    "QuestionItem": {
+      "title": "QuestionItem",
+      "description": "Official or student-submitted curriculum question.",
+      "type": "object",
+      "properties": {
+        "subjectId": { "type": "string", "maxLength": 64 },
+        "chapter": { "type": "string", "maxLength": 80 },
+        "type": { "type": "string", "maxLength": 32 },
+        "source": { "type": "string", "enum": ["official", "market"] },
+        "status": { "type": "string", "enum": ["approved", "pending", "rejected"] },
+        "prompt": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "options": { "type": "array" },
+        "correctIndex": { "type": "integer" },
+        "modelAnswer": { "type": "string", "maxLength": 4000 },
+        "explanation": { "type": "string", "maxLength": 2000 },
+        "authorId": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 60 },
+        "points": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["subjectId", "chapter", "type", "source", "status", "prompt", "authorId", "authorName", "points"]
+    },
+    "UsernameRequest": {
+      "title": "UsernameRequest",
+      "description": "Pending request to change a student handle.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "currentUsername": { "type": "string", "maxLength": 24 },
+        "requestedUsername": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "adminNote": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "currentUsername", "requestedUsername", "status"]
+    },
+    "DisplayNameRequest": {
+      "title": "DisplayNameRequest",
+      "description": "Pending request to change a student display name.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "currentName": { "type": "string", "maxLength": 60 },
+        "requestedName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "adminNote": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "currentName", "requestedName", "status"]
+    },
+    "StoreUsername": {
+      "title": "StoreUsername",
+      "description": "Rare handle listing purchasable with points.",
+      "type": "object",
+      "properties": {
+        "handle": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "price": { "type": "integer" },
+        "available": { "type": "boolean" },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "rarity": { "type": "string", "enum": ["legendary", "rare", "special"] }
+      },
+      "required": ["handle", "price", "available", "rarity"]
+    },
+    "MatchRoom": {
+      "title": "MatchRoom",
+      "description": "Live 1v1 challenge room between two students.",
+      "type": "object",
+      "properties": {
+        "subjectId": { "type": "string", "maxLength": 64 },
+        "mode": { "type": "string", "enum": ["random", "direct"] },
+        "targetUsername": { "type": "string", "maxLength": 24 },
+        "hostUid": { "type": "string", "maxLength": 128 },
+        "hostName": { "type": "string", "maxLength": 60 },
+        "hostUsername": { "type": "string", "maxLength": 24 },
+        "hostScore": { "type": "integer" },
+        "guestUid": { "type": "string", "maxLength": 128 },
+        "guestName": { "type": "string", "maxLength": 60 },
+        "guestUsername": { "type": "string", "maxLength": 24 },
+        "guestScore": { "type": "integer" },
+        "status": { "type": "string", "enum": ["waiting", "active", "finished"] },
+        "winnerUid": { "type": "string", "maxLength": 128 },
+        "currentIndex": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["subjectId", "mode", "hostUid", "hostName", "hostUsername", "hostScore", "guestScore", "status", "currentIndex"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "Broadcast or direct announcement sent by admin.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 160 },
+        "body": { "type": "string", "maxLength": 1000 },
+        "targetUid": { "type": "string", "maxLength": 128 },
+        "targetUsername": { "type": "string", "maxLength": 24 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "targetUid"]
+    },
+    "LiveBoardItem": {
+      "title": "LiveBoardItem",
+      "description": "Daily live board card with question or announcement.",
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string", "enum": ["question", "announcement"] },
+        "title": { "type": "string", "maxLength": 200 },
+        "body": { "type": "string", "maxLength": 2000 },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "options": { "type": "array" },
+        "correctIndex": { "type": "integer" },
+        "explanation": { "type": "string", "maxLength": 1500 },
+        "points": { "type": "integer" },
+        "order": { "type": "integer" },
+        "active": { "type": "boolean" }
+      },
+      "required": ["kind", "title", "body", "active", "order"]
+    },
+    "AdBoardItem": {
+      "title": "AdBoardItem",
+      "description": "Visual ad board slide supporting multiple media types and aspect ratios.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["text", "image", "video", "link", "file"] },
+        "title": { "type": "string", "maxLength": 200 },
+        "content": { "type": "string", "maxLength": 1500 },
+        "mediaUrl": { "type": "string", "maxLength": 1200 },
+        "linkUrl": { "type": "string", "maxLength": 1200 },
+        "aspectRatio": { "type": "string", "enum": ["16:9", "4:3", "1:1", "9:16", "auto"] },
+        "order": { "type": "integer" },
+        "active": { "type": "boolean" }
+      },
+      "required": ["type", "title", "aspectRatio", "order", "active"]
+    },
+    "AppRating": {
+      "title": "AppRating",
+      "description": "One-time star rating and optional comment submitted by a student.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 60 },
+        "username": { "type": "string", "maxLength": 24 },
+        "stars": { "type": "integer" },
+        "comment": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "stars"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": { "schema": { "$ref": "AdminRecord" }, "description": "Admin UIDs registry." },
+    "/app_meta/{docId}": { "schema": { "$ref": "AppMetaDoc" }, "description": "App settings, sync versions, and external JSON bank pointer." },
+    "/users/{userId}": { "schema": { "$ref": "UserProfile" }, "description": "Public student profile stats." },
+    "/users/{userId}/private/{docId}": { "schema": { "$ref": "UserPrivateInfo" }, "description": "Private PII email and user preferences." },
+    "/users/{userId}/answered/{questionKey}": { "schema": { "$ref": "AnsweredQuestion" }, "description": "Per-user answered questions record." },
+    "/usernames/{handleId}": { "schema": { "$ref": "UsernameReservation" }, "description": "Unique handle index." },
+    "/leaderboard/{userId}": { "schema": { "$ref": "LeaderboardEntry" }, "description": "Top students podium." },
+    "/library_items/{itemId}": { "schema": { "$ref": "LibraryItem" }, "description": "Study guides and media library." },
+    "/questions/{questionId}": { "schema": { "$ref": "QuestionItem" }, "description": "Official and market question bank." },
+    "/username_requests/{requestId}": { "schema": { "$ref": "UsernameRequest" }, "description": "Username change requests." },
+    "/display_name_requests/{requestId}": { "schema": { "$ref": "DisplayNameRequest" }, "description": "Display name change requests." },
+    "/store_usernames/{handleId}": { "schema": { "$ref": "StoreUsername" }, "description": "Rare handles store." },
+    "/match_rooms/{roomId}": { "schema": { "$ref": "MatchRoom" }, "description": "Live 1v1 challenge rooms." },
+    "/notifications/{notifId}": { "schema": { "$ref": "NotificationItem" }, "description": "Targeted and global notifications." },
+    "/live_board_items/{itemId}": { "schema": { "$ref": "LiveBoardItem" }, "description": "Live board feed cards." },
+    "/ad_board_items/{itemId}": { "schema": { "$ref": "AdBoardItem" }, "description": "Ad board slides." },
+    "/app_ratings/{userId}": { "schema": { "$ref": "AppRating" }, "description": "App star ratings." }
+  }
+}

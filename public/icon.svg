@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#132028"/>
+  <circle cx="256" cy="256" r="204" fill="#182A35" stroke="#00D4E8" stroke-width="16"/>
+  <polygon points="256,88 156,136 256,184 356,136" fill="#111D24" stroke="#FFB820" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M196 156 v42 c0 20 120 20 120 0 v-42" fill="#111D24"/>
+  <line x1="340" y1="142" x2="340" y2="200" stroke="#FFB820" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="340" cy="204" r="9" fill="#FFB820"/>
+  <rect x="116" y="216" width="280" height="76" rx="16" fill="#FFFFFF" stroke="#00D4E8" stroke-width="7"/>
+  <circle cx="136" cy="236" r="5" fill="#FFB820"/>
+  <circle cx="376" cy="236" r="5" fill="#FFB820"/>
+  <circle cx="136" cy="272" r="5" fill="#FFB820"/>
+  <circle cx="376" cy="272" r="5" fill="#FFB820"/>
+  <text x="256" y="264" text-anchor="middle" font-family="Cairo, Arial, sans-serif" font-weight="700" font-size="30" fill="#111D24">دكان الثالث</text>
+  <rect x="148" y="308" width="216" height="24" rx="4" fill="#00D4E8"/>
+  <rect x="168" y="308" width="24" height="24" fill="#FFFFFF"/>
+  <rect x="216" y="308" width="24" height="24" fill="#FFFFFF"/>
+  <rect x="264" y="308" width="24" height="24" fill="#FFFFFF"/>
+  <rect x="312" y="308" width="24" height="24" fill="#FFFFFF"/>
+  <rect x="166" y="332" width="180" height="82" rx="8" fill="#F3DFC1"/>
+  <rect x="220" y="346" width="72" height="68" rx="6" fill="#043038" stroke="#00D4E8" stroke-width="5"/>
+  <line x1="256" y1="346" x2="256" y2="414" stroke="#00D4E8" stroke-width="4"/>
+  <circle cx="192" cy="364" r="11" fill="#FFD452"/>
+  <circle cx="320" cy="364" r="11" fill="#FFD452"/>
+</svg>

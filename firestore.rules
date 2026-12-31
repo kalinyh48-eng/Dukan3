@@ -1,0 +1,304 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email_verified == true && request.auth.token.email == 'mustfacanva@gmail.com')
+      );
+    }
+
+    function isValidString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidUserProfile(d) {
+      return d.uid is string && d.uid.size() <= 128
+        && d.displayName is string && d.displayName.size() >= 1 && d.displayName.size() <= 60
+        && d.username is string && d.username.size() >= 1 && d.username.size() <= 24
+        && d.points is int && d.points >= 0 && d.points <= 10000000
+        && d.correctCount is int && d.correctCount >= 0
+        && d.wrongCount is int && d.wrongCount >= 0
+        && d.streak is int && d.streak >= 0 && d.streak <= 10000
+        && d.studySeconds is int && d.studySeconds >= 0
+        && d.sessionCount is int && d.sessionCount >= 0
+        && d.isBanned is bool;
+    }
+
+    function isValidQuestion(d) {
+      return d.subjectId is string && d.subjectId.size() <= 64
+        && d.chapter is string && d.chapter.size() <= 80
+        && d.type is string && d.type.size() <= 32
+        && (d.source == 'official' || d.source == 'market')
+        && (d.status == 'approved' || d.status == 'pending' || d.status == 'rejected')
+        && d.prompt is string && d.prompt.size() >= 1 && d.prompt.size() <= 2000
+        && d.authorId is string && d.authorId.size() <= 128
+        && d.authorName is string && d.authorName.size() <= 60
+        && d.points is int && d.points >= 0 && d.points <= 500;
+    }
+
+    function isValidMatchRoom(d) {
+      return d.subjectId is string && d.subjectId.size() <= 64
+        && (d.mode == 'random' || d.mode == 'direct')
+        && d.hostUid is string && d.hostUid.size() <= 128
+        && d.hostName is string && d.hostName.size() <= 60
+        && d.hostUsername is string && d.hostUsername.size() <= 24
+        && d.hostScore is int && d.hostScore >= 0 && d.hostScore <= 1000
+        && d.guestScore is int && d.guestScore >= 0 && d.guestScore <= 1000
+        && (d.status == 'waiting' || d.status == 'active' || d.status == 'finished')
+        && d.currentIndex is int && d.currentIndex >= 0 && d.currentIndex <= 100;
+    }
+
+    // Health check probe
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+
+    // Admins registry
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list, create, update, delete: if isAdmin();
+    }
+
+    // App metadata (config, live_screen, mystery_box, schedule, update_info, app_stats, questions_sync, questions_bank)
+    match /app_meta/{docId} {
+      allow get: if isSignedIn() && isValidId(docId);
+      allow list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Public student profiles (no email PII stored here)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isVerified() && isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().isBanned == false
+        && (incoming().username != 'A' || isAdmin())
+        && (isAdmin() || (incoming().points <= 50 && incoming().correctCount == 0 && incoming().wrongCount == 0));
+      allow update: if isSignedIn() && isValidId(userId) && isValidUserProfile(incoming()) && (
+        isAdmin() || (
+          isOwner(userId)
+          && existing().isBanned == false
+          && incoming().uid == existing().uid
+          && incoming().isBanned == existing().isBanned
+          && incoming().username == existing().username
+          && incoming().displayName == existing().displayName
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'photoURL', 'points', 'correctCount', 'wrongCount', 'streak',
+            'lastStreakDate', 'studySeconds', 'sessionCount', 'lastActiveAt',
+            'ownedUsernames', 'purchasedLibraryIds', 'lastMysteryBoxAt'
+          ])
+        )
+      );
+      allow delete: if isAdmin();
+
+      // Isolated PII subcollection
+      match /private/{docId} {
+        allow get: if isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+        allow create, update: if isValidId(docId) && (isOwner(userId) || isAdmin())
+          && isValidString(incoming().uid, 128) && incoming().uid == userId;
+        allow delete: if isAdmin();
+      }
+
+      // Per-user answered questions subcollection
+      match /answered/{questionKey} {
+        allow get: if isValidId(questionKey) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+        allow create: if isVerified() && isValidId(questionKey) && isOwner(userId)
+          && isValidString(incoming().questionKey, 128)
+          && incoming().isCorrect is bool
+          && incoming().pointsEarned is int && incoming().pointsEarned >= 0 && incoming().pointsEarned <= 500;
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    // Unique usernames registry (@A reserved exclusively for admin)
+    match /usernames/{handleId} {
+      allow get: if isSignedIn() && isValidId(handleId);
+      allow list: if isAdmin();
+      allow create: if isVerified() && isValidId(handleId)
+        && incoming().uid == request.auth.uid
+        && isValidString(incoming().handle, 20)
+        && ((handleId != 'a' && handleId != 'A') || isAdmin());
+      allow update, delete: if isAdmin();
+    }
+
+    // Compact public leaderboard podium
+    match /leaderboard/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(userId) && (
+        isAdmin() || (
+          isOwner(userId)
+          && incoming().uid == request.auth.uid
+          && isValidString(incoming().displayName, 60)
+          && isValidString(incoming().username, 24)
+          && incoming().points is int && incoming().points >= 0
+        )
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Study library items
+    match /library_items/{itemId} {
+      allow get: if isSignedIn() && isValidId(itemId);
+      allow list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Questions bank (official + student market)
+    match /questions/{questionId} {
+      allow get: if isSignedIn() && isValidId(questionId) && (
+        isAdmin() || resource.data.status == 'approved' || resource.data.authorId == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() || resource.data.status == 'approved' || resource.data.authorId == request.auth.uid
+      );
+      allow create: if isVerified() && isValidId(questionId) && isValidQuestion(incoming()) && (
+        isAdmin() || (
+          incoming().authorId == request.auth.uid
+          && incoming().source == 'market'
+          && incoming().status == 'pending'
+          && incoming().points <= 10
+        )
+      );
+      allow update, delete: if isAdmin();
+    }
+
+    // Username change requests
+    match /username_requests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId) && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow list: if isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow create: if isVerified() && isValidId(requestId)
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().requestedUsername is string
+        && incoming().requestedUsername.size() >= 4
+        && incoming().requestedUsername.size() <= 20
+        && incoming().requestedUsername != 'A';
+      allow update, delete: if isAdmin();
+    }
+
+    // Display name change requests
+    match /display_name_requests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId) && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow list: if isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow create: if isVerified() && isValidId(requestId)
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().requestedName is string
+        && incoming().requestedName.size() >= 2
+        && incoming().requestedName.size() <= 60;
+      allow update, delete: if isAdmin();
+    }
+
+    // Store rare usernames
+    match /store_usernames/{handleId} {
+      allow get: if isSignedIn() && isValidId(handleId);
+      allow list: if isSignedIn();
+      allow create, delete: if isAdmin();
+      allow update: if isSignedIn() && isValidId(handleId) && (
+        isAdmin() || (
+          existing().available == true
+          && incoming().available == false
+          && incoming().ownerUid == request.auth.uid
+          && incoming().handle == existing().handle
+          && incoming().price == existing().price
+          && incoming().diff(existing()).affectedKeys().hasOnly(['available', 'ownerUid'])
+        )
+      );
+    }
+
+    // Live challenge rooms
+    match /match_rooms/{roomId} {
+      allow get: if isSignedIn() && isValidId(roomId);
+      allow list: if isSignedIn();
+      allow create: if isVerified() && isValidId(roomId)
+        && isValidMatchRoom(incoming())
+        && incoming().hostUid == request.auth.uid
+        && incoming().status == 'waiting'
+        && incoming().hostScore == 0
+        && incoming().guestScore == 0;
+      allow update: if isSignedIn() && isValidId(roomId) && isValidMatchRoom(incoming()) && (
+        isAdmin() || (
+          existing().status != 'finished' && (
+            // Join waiting room
+            (existing().status == 'waiting' && incoming().status == 'active' && incoming().guestUid == request.auth.uid) ||
+            // Update active match score/progress by host or guest
+            ((existing().hostUid == request.auth.uid || existing().guestUid == request.auth.uid)
+              && incoming().hostUid == existing().hostUid
+              && incoming().diff(existing()).affectedKeys().hasOnly(['hostScore', 'guestScore', 'currentIndex', 'status', 'winnerUid']))
+          )
+        )
+      );
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.hostUid == request.auth.uid);
+    }
+
+    // Notifications
+    match /notifications/{notifId} {
+      allow get: if isSignedIn() && isValidId(notifId) && (
+        isAdmin() || resource.data.targetUid == 'all' || resource.data.targetUid == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() || resource.data.targetUid == 'all' || resource.data.targetUid == request.auth.uid
+      );
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Live board items
+    match /live_board_items/{itemId} {
+      allow get: if isSignedIn() && isValidId(itemId);
+      allow list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Ad board items
+    match /ad_board_items/{itemId} {
+      allow get: if isSignedIn() && isValidId(itemId);
+      allow list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // App ratings (one per user)
+    match /app_ratings/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isVerified() && isValidId(userId) && isOwner(userId)
+        && incoming().userId == request.auth.uid
+        && incoming().stars is int && incoming().stars >= 1 && incoming().stars <= 5;
+      allow update, delete: if isAdmin();
+    }
+  }
+}
